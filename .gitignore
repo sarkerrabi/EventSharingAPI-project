@@ -192,3 +192,36 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+
+# dotenv environment variable files
+.env.*
+
+# PyCharm specific
+.idea/
+
+# VS Code (in case you or someone uses it too)
+.vscode/
+
+# Profiling data
+*.prof
+*.lprof
+*.pstat
+
+media
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
