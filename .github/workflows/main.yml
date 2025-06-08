@@ -7,7 +7,8 @@ on:
 env:
   PROJECT_ID: ${{ secrets.PROJECT_ID }}
   REGION: us-central1
-  IMAGE_NAME: localevents-project
+  REPO_NAME: eventsharingapi-project
+  IMAGE_NAME: eventsharingapi-project/eventsharingapi-project
 
 jobs:
   deploy:
@@ -25,18 +26,18 @@ jobs:
     - name: Set up gcloud
       uses: google-github-actions/setup-gcloud@v1
 
-    - name: Configure Docker for GCR
-      run: gcloud auth configure-docker
+    - name: Configure Docker for Artifact Registry
+      run: gcloud auth configure-docker us-central1-docker.pkg.dev
 
     - name: Build Docker image
-      run: docker build -t gcr.io/${{ env.PROJECT_ID }}/${{ env.IMAGE_NAME }} .
+      run: docker build -t us-central1-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }} .
 
     - name: Push Docker image
-      run: docker push gcr.io/${{ env.PROJECT_ID }}/${{ env.IMAGE_NAME }}
+      run: docker push us-central1-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}
 
     - name: Deploy to Cloud Run
       uses: google-github-actions/deploy-cloudrun@v1
       with:
         service: eventsharingapi-project
-        image: gcr.io/${{ env.PROJECT_ID }}/${{ env.IMAGE_NAME }}
+        image: us-central1-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}
         region: ${{ env.REGION }}
