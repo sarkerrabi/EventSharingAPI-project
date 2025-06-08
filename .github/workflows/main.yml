@@ -1,0 +1,28 @@
+name: Deploy to Local Events Project
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4.2.2
+
+    - name: Authenticate to Google Cloud
+      uses: google-github-actions/auth@v2.1.4
+      with:
+        credentials_json: '${{ secrets.GCP_CREDENTIALS }}'
+
+    - name: Set up gcloud
+      uses: google-github-actions/setup-gcloud@v2
+
+    - name: Deploy to Cloud Run
+      uses: google-github-actions/deploy-cloudrun@v2.7.0
+      with:
+        service: eventsharingapi-project
+        image: gcr.io/$PROJECT_ID/my-flask-api
+        region: us-central1
