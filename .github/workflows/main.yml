@@ -43,3 +43,4 @@ jobs:
         image: us-central1-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}
         region: ${{ env.REGION }}
         service-account: ${{ env.CLOUD_RUN_SERVICE_ACCOUNT }}
+        flags: --allow-unauthenticated
