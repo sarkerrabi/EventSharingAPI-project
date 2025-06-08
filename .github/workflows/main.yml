@@ -1,4 +1,4 @@
-name: Deploy Project to Google Cloud Run
+name: Deploy Project to Google Cloud Run 
 
 on:
   push:
