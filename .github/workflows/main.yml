@@ -9,6 +9,7 @@ env:
   REGION: us-central1
   REPO_NAME: cloud-run-source-deploy
   IMAGE_NAME: eventsharingapi-project/eventsharingapi-project
+  CLOUD_RUN_SERVICE_ACCOUNT: lesfcloudr@${{ secrets.PROJECT_ID }}.iam.gserviceaccount.com
 
 jobs:
   deploy:
@@ -41,3 +42,4 @@ jobs:
         service: eventsharingapi-project
         image: us-central1-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}
         region: ${{ env.REGION }}
+        service-account: ${{ env.CLOUD_RUN_SERVICE_ACCOUNT }}
