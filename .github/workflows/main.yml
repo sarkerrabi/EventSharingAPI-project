@@ -7,7 +7,7 @@ on:
 env:
   PROJECT_ID: ${{ secrets.PROJECT_ID }}
   REGION: us-central1
-  REPO_NAME: eventsharingapi-project
+  REPO_NAME: cloud-run-source-deploy
   IMAGE_NAME: eventsharingapi-project/eventsharingapi-project
 
 jobs:
