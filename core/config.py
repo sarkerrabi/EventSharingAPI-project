@@ -1,18 +1,13 @@
-from pydantic_settings import BaseSettings
-from pydantic import Field
-import os
-
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
-    MONGODB_URI: str = Field(..., env="MONGODB_URI")
-    JWT_SECRET: str = Field(..., env="JWT_SECRET")
-    JWT_ALGORITHM: str = Field(default="HS256", env="JWT_ALGORITHM")
-    JWT_EXPIRE_MINUTES: int = Field(default=30, env="JWT_EXPIRE_MINUTES")
-    ENVIRONMENT: str = Field(default="production", env="ENVIRONMENT")
+    MONGODB_URI: str
+    JWT_SECRET: str
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 30
+    ENVIRONMENT: str = "production"
 
-    class Config:
-        env_file = ".env" if os.getenv("ENVIRONMENT") != "production" else None
-        env_file_encoding = "utf-8"
+    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
 
 
 settings = Settings()
