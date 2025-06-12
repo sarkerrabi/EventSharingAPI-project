@@ -17,7 +17,7 @@ def signup(user: SignUpModel):
     if users_collection.find_one({"email": user.email}):
         raise HTTPException(status_code=400, detail="Email already exists")
 
-    user_dict = user.model_copy()
+    user_dict = user.dict()
     user_dict["hashed_password"] = pwd_context.hash(user.password)
     del user_dict["password"]
 

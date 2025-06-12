@@ -1,5 +1,6 @@
 from pydantic.v1 import BaseSettings
 
+
 class Settings(BaseSettings):
     MONGODB_URI: str
     JWT_SECRET: str
@@ -8,5 +9,6 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+
 
 settings = Settings()
