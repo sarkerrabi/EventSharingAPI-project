@@ -43,4 +43,11 @@ jobs:
         image: us-central1-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}
         region: ${{ env.REGION }}
         service_account: ${{ env.CLOUD_RUN_SERVICE_ACCOUNT }}
-        flags: --allow-unauthenticated
+        flags: >
+          --allow-unauthenticated
+          --set-env-vars ENVIRONMENT=production,
+                         MONGODB_URI=${{ secrets.MONGODB_URI }},
+                         JWT_SECRET=${{ secrets.JWT_SECRET }},
+                         JWT_ALGORITHM=${{ secrets.JWT_ALGORITHM }},
+                         JWT_EXPIRE_MINUTES=${{ secrets.JWT_EXPIRE_MINUTES }}
+        
