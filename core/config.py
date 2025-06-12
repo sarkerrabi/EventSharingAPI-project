@@ -1,13 +1,11 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
-class Settings(BaseSettings):
-    MONGODB_URI: str
-    JWT_SECRET: str
-    JWT_ALGORITHM: str = "HS256"
-    JWT_EXPIRE_MINUTES: int = 30
-    ENVIRONMENT: str = "production"
 
-    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
+class Settings:
+    MONGODB_URI = "mongodb+srv://monsarkerrabi:93NXAAH6c5YSHnpg@cluster0.rkjmfhl.mongodb.net/?retryWrites=true&w=majority"
+    JWT_SECRET = "x1QZ-D>,,R|({0I/C-aZ6AZ)Few^IlK)d}y[{Q+KC!c25s7-<0L;k~3M|]`fKa9B"
+    JWT_ALGORITHM = "HS256"
+    JWT_EXPIRE_MINUTES = 30
+    ENVIRONMENT = "production"
 
 
 settings = Settings()
