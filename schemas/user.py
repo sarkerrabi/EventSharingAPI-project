@@ -1,6 +1,7 @@
 from pydantic import BaseModel, EmailStr
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
+
 
 class SignUpModel(BaseModel):
     email: EmailStr
@@ -12,6 +13,7 @@ class SignUpModel(BaseModel):
     birth_place: str
     birth_address: str
     birth_postcode: str
+    role: Optional[str] = "user"
 
 class Token(BaseModel):
     access_token: str

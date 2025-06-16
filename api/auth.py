@@ -19,6 +19,7 @@ def signup(user: SignUpModel):
 
     user_dict = user.dict()
     user_dict["hashed_password"] = pwd_context.hash(user.password)
+    user_dict["role"] = user_dict.get("role", "user")
     del user_dict["password"]
 
     result = users_collection.insert_one(user_dict)
