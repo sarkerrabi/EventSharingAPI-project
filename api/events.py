@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, Query
 from fastapi.security import OAuth2PasswordBearer
 from bson import ObjectId
 from core.security import get_current_user
@@ -10,6 +10,14 @@ router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 events_collection = db["events"]
 
+
+from datetime import datetime
+
+def serialize_event(event: dict) -> dict:
+    event["id"] = str(event.pop("_id", ""))
+    if "created_at" in event and isinstance(event["created_at"], datetime):
+        event["created_at"] = event["created_at"].isoformat()
+    return event
 
 @router.post("/events/create_event", status_code=201)
 def create_event(event: EventCreate, current_user=Depends(get_current_user)):
@@ -80,25 +88,23 @@ def delete_event(event_id: str, current_user=Depends(get_current_user)):
     }
 
 
-router.get("/events")
-def list_events(page: int = 1, limit: int = 10):
+@router.get("/events")
+def list_events(page: int = 1, limit: int = 10, user: str | None = Query(default=None)):
     if page < 1 or limit < 1:
         raise HTTPException(status_code=400, detail="page and limit must be >= 1")
 
+    query = {"creator": user} if user else {}
     skip = (page - 1) * limit
-    total = events_collection.count_documents({})
-    events = list(events_collection.find().skip(skip).limit(limit))
+    total = events_collection.count_documents(query)
+    events_cursor = events_collection.find(query).skip(skip).limit(limit)
 
-    for e in events:
-        e["id"] = str(e.pop("_id"))
-        e["id"] = str(e["_id"])
-        del e["_id"]
+    events = [serialize_event(e) for e in events_cursor]  # ✅ serialize each event
 
     return {
         "status": "success",
         "message": "List of events",
         "data": {
-            "items": events,
+            "events": events,
             "pagination": {
                 "total": total,
                 "page": page,
