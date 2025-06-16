@@ -11,7 +11,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 events_collection = db["events"]
 
 
-@router.post("/events", status_code=201)
+@router.post("/events/creat_event", status_code=201)
 def create_event(event: EventCreate, current_user=Depends(get_current_user)):
     event_dict = event.dict()
     event_dict["creator"] = current_user
@@ -27,10 +27,15 @@ def create_event(event: EventCreate, current_user=Depends(get_current_user)):
 
 @router.get("/events/{event_id}")
 def get_event(event_id: str):
+    # Validate ObjectId
+    if not ObjectId.is_valid(event_id):
+        raise HTTPException(status_code=400, detail="Invalid event ID")
+
     event = events_collection.find_one({"_id": ObjectId(event_id)})
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
+    # Convert _id to string
     event["id"] = str(event["_id"])
     del event["_id"]
 
