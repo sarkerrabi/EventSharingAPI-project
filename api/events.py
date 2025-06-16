@@ -11,23 +11,26 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 events_collection = db["events"]
 
 
-@router.post("/events/creat_event", status_code=201)
+@router.post("/events/create_event", status_code=201)
 def create_event(event: EventCreate, current_user=Depends(get_current_user)):
     event_dict = event.dict()
-    event_dict["creator"] = current_user
+    event_dict["creator"] = current_user["email"]  # or current_user["id"]
     event_dict["created_at"] = datetime.utcnow()
 
     result = events_collection.insert_one(event_dict)
+    new_event = events_collection.find_one({"_id": result.inserted_id})
+
+    # Convert MongoDB ObjectId to string
+    new_event["id"] = str(new_event.pop("_id"))
+
     return {
         "status": "success",
-        "message": "Event created",
-        "data": {"id": str(result.inserted_id)}
+        "message": "Event created successfully",
+        "data": new_event
     }
-
 
 @router.get("/events/{event_id}")
 def get_event(event_id: str):
-    # Validate ObjectId
     if not ObjectId.is_valid(event_id):
         raise HTTPException(status_code=400, detail="Invalid event ID")
 
@@ -35,16 +38,13 @@ def get_event(event_id: str):
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    # Convert _id to string
-    event["id"] = str(event["_id"])
-    del event["_id"]
+    event["id"] = str(event.pop("_id"))
 
     return {
         "status": "success",
-        "message": "Event retrieved",
+        "message": "Event retrieved successfully",
         "data": event
     }
-
 
 @router.put("/events/{event_id}")
 def update_event(event_id: str, update: EventUpdate, current_user=Depends(get_current_user)):
@@ -90,6 +90,7 @@ def list_events(page: int = 1, limit: int = 10):
     events = list(events_collection.find().skip(skip).limit(limit))
 
     for e in events:
+        e["id"] = str(e.pop("_id"))
         e["id"] = str(e["_id"])
         del e["_id"]
 
