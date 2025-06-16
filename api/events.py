@@ -75,14 +75,29 @@ def delete_event(event_id: str, current_user=Depends(get_current_user)):
     }
 
 
-@router.get("/events")
-def list_events():
-    events = list(events_collection.find())
+router.get("/events")
+def list_events(page: int = 1, limit: int = 10):
+    if page < 1 or limit < 1:
+        raise HTTPException(status_code=400, detail="page and limit must be >= 1")
+
+    skip = (page - 1) * limit
+    total = events_collection.count_documents({})
+    events = list(events_collection.find().skip(skip).limit(limit))
+
     for e in events:
         e["id"] = str(e["_id"])
         del e["_id"]
+
     return {
         "status": "success",
         "message": "List of events",
-        "data": events
+        "data": {
+            "items": events,
+            "pagination": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "pages": (total + limit - 1) // limit
+            }
+        }
     }
