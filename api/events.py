@@ -5,13 +5,10 @@ from core.security import get_current_user
 from db.mongodb import db
 from schemas.event import EventCreate, EventUpdate
 from datetime import datetime
-
-router = APIRouter()
+from fastapi.encoders import jsonable_encoder
+router = APIRouter(prefix="/events")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 events_collection = db["events"]
-
-
-from datetime import datetime
 
 def serialize_event(event: dict) -> dict:
     event["id"] = str(event.pop("_id", ""))
@@ -19,17 +16,19 @@ def serialize_event(event: dict) -> dict:
         event["created_at"] = event["created_at"].isoformat()
     return event
 
-@router.post("/events/create_event", status_code=201)
+@router.post("/create_event", status_code=201)
 def create_event(event: EventCreate, current_user=Depends(get_current_user)):
     event_dict = event.dict()
-    event_dict["creator"] = current_user["email"]
+    event_dict["creator"] = current_user["email"]  # or current_user["id"]
     event_dict["created_at"] = datetime.utcnow()
+
+    event_dict = jsonable_encoder(event_dict)
 
     result = events_collection.insert_one(event_dict)
     new_event = events_collection.find_one({"_id": result.inserted_id})
+
+    # Convert MongoDB ObjectId to string
     new_event["id"] = str(new_event.pop("_id"))
-    if "created_at" in new_event and isinstance(new_event["created_at"], datetime):
-        new_event["created_at"] = new_event["created_at"].isoformat()
 
     return {
         "status": "success",
@@ -38,7 +37,7 @@ def create_event(event: EventCreate, current_user=Depends(get_current_user)):
     }
 
 
-@router.get("/events/{event_id}")
+@router.get("/{event_id}")
 def get_event(event_id: str):
     if not ObjectId.is_valid(event_id):
         raise HTTPException(status_code=400, detail="Invalid event ID")
@@ -55,7 +54,7 @@ def get_event(event_id: str):
         "data": event
     }
 
-@router.put("/events/{event_id}")
+@router.put("/{event_id}")
 def update_event(event_id: str, update: EventUpdate, current_user=Depends(get_current_user)):
     event = events_collection.find_one({"_id": ObjectId(event_id)})
     if not event:
@@ -74,7 +73,7 @@ def update_event(event_id: str, update: EventUpdate, current_user=Depends(get_cu
     }
 
 
-@router.delete("/events/{event_id}", status_code=204)
+@router.delete("/{event_id}", status_code=204)
 def delete_event(event_id: str, current_user=Depends(get_current_user)):
     event = events_collection.find_one({"_id": ObjectId(event_id)})
     if not event:
@@ -89,7 +88,7 @@ def delete_event(event_id: str, current_user=Depends(get_current_user)):
     }
 
 
-@router.get("/events")
+@router.get("/all_events", status_code=200)
 def list_events(page: int = 1, limit: int = 10, user: str | None = Query(default=None)):
     if page < 1 or limit < 1:
         raise HTTPException(status_code=400, detail="page and limit must be >= 1")
@@ -99,7 +98,7 @@ def list_events(page: int = 1, limit: int = 10, user: str | None = Query(default
     total = events_collection.count_documents(query)
     events_cursor = events_collection.find(query).skip(skip).limit(limit)
 
-    events = [serialize_event(e) for e in events_cursor]  # ✅ serialize each event
+    events = [serialize_event(e) for e in events_cursor]
 
     return {
         "status": "success",
@@ -116,7 +115,7 @@ def list_events(page: int = 1, limit: int = 10, user: str | None = Query(default
     }
 
 
-@router.get("/events/discover")
+@router.get("/discover")
 def discover_events(
     city: str | None = Query(None),
     category: str | None = Query(None),
