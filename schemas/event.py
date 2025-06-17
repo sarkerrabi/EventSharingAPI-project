@@ -1,12 +1,19 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, HttpUrl
+from typing import Optional, List
 
 
 class EventCreate(BaseModel):
     title: str
     description: str
-    location: str
-    date: str  # Use ISO format (e.g., "2025-07-01T15:00:00Z")
+    address: str
+    city: str
+    country: str
+    postcode: str
+    start_date: str  # ISO 8601 format: "2025-07-01T15:00:00Z"
+    end_date: str    # same format
+    category: str
+    cover_image: Optional[HttpUrl] = None  # optional URL
+    tags: Optional[List[str]] = []
 
 
 class EventUpdate(BaseModel):

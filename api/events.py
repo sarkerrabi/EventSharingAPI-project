@@ -22,20 +22,21 @@ def serialize_event(event: dict) -> dict:
 @router.post("/events/create_event", status_code=201)
 def create_event(event: EventCreate, current_user=Depends(get_current_user)):
     event_dict = event.dict()
-    event_dict["creator"] = current_user["email"]  # or current_user["id"]
+    event_dict["creator"] = current_user["email"]
     event_dict["created_at"] = datetime.utcnow()
 
     result = events_collection.insert_one(event_dict)
     new_event = events_collection.find_one({"_id": result.inserted_id})
-
-    # Convert MongoDB ObjectId to string
     new_event["id"] = str(new_event.pop("_id"))
+    if "created_at" in new_event and isinstance(new_event["created_at"], datetime):
+        new_event["created_at"] = new_event["created_at"].isoformat()
 
     return {
         "status": "success",
         "message": "Event created successfully",
         "data": new_event
     }
+
 
 @router.get("/events/{event_id}")
 def get_event(event_id: str):
@@ -105,6 +106,49 @@ def list_events(page: int = 1, limit: int = 10, user: str | None = Query(default
         "message": "List of events",
         "data": {
             "events": events,
+            "pagination": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "pages": (total + limit - 1) // limit
+            }
+        }
+    }
+
+
+@router.get("/events/discover")
+def discover_events(
+    city: str | None = Query(None),
+    category: str | None = Query(None),
+    tag: str | None = Query(None),  # single tag filter
+    page: int = 1,
+    limit: int = 10
+):
+    if page < 1 or limit < 1:
+        raise HTTPException(status_code=400, detail="page and limit must be >= 1")
+
+    query = {}
+    if city:
+        query["city"] = city
+    if category:
+        query["category"] = category
+    if tag:
+        query["tags"] = tag  # tag must match exactly
+
+    skip = (page - 1) * limit
+    total = events_collection.count_documents(query)
+    events = list(events_collection.find(query).skip(skip).limit(limit))
+
+    for event in events:
+        event["id"] = str(event.pop("_id"))
+        if "created_at" in event and isinstance(event["created_at"], datetime):
+            event["created_at"] = event["created_at"].isoformat()
+
+    return {
+        "status": "success",
+        "message": "Filtered events",
+        "data": {
+            "items": events,
             "pagination": {
                 "total": total,
                 "page": page,
