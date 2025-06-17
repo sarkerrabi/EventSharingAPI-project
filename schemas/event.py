@@ -1,4 +1,4 @@
-from pydantic import BaseModel, HttpUrl, model_validator
+from pydantic import BaseModel, HttpUrl, model_validator, Field
 from typing import Optional, List
 from datetime import datetime
 
@@ -15,6 +15,8 @@ class EventCreate(BaseModel):
     category: str
     cover_image: Optional[HttpUrl] = None  # optional URL
     tags: Optional[List[str]] = []
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
 class EventUpdate(BaseModel):
@@ -29,6 +31,8 @@ class EventUpdate(BaseModel):
     category: Optional[str] = None
     cover_image: Optional[HttpUrl] = None
     tags: Optional[List[str]] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
     @model_validator(mode='after')
     def check_dates(self) -> 'EventUpdate':
