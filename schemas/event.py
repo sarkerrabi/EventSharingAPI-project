@@ -1,7 +1,7 @@
-import datetime
-
-from pydantic import BaseModel, HttpUrl, root_validator
+from pydantic import BaseModel, HttpUrl, model_validator
 from typing import Optional, List
+from datetime import datetime
+
 
 class EventCreate(BaseModel):
     title: str
@@ -30,20 +30,12 @@ class EventUpdate(BaseModel):
     cover_image: Optional[HttpUrl] = None
     tags: Optional[List[str]] = None
 
-    @root_validator
-    def check_dates(cls, values):
-        """
-        Ensures that if both start_date and end_date are provided,
-        end_date is not earlier than start_date.
-        """
-        start_date, end_date = values.get('start_date'), values.get('end_date')
-
-        # This validator only runs if both dates are being updated together
-        if start_date and end_date:
-            if end_date < start_date:
+    @model_validator(mode='after')
+    def check_dates(self) -> 'EventUpdate':
+        if self.start_date and self.end_date:
+            if self.end_date < self.start_date:
                 raise ValueError("end_date cannot be earlier than start_date")
-        return values
+        return self
 
     class Config:
-        # Prevents users from sending extra fields not defined in the model
         extra = "forbid"
