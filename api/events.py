@@ -81,6 +81,7 @@ def discover_events(
         city: str | None = Query(None),
         category: str | None = Query(None),
         tag: str | None = Query(None),
+        country: str | None = Query(None),
         page: int = 1,
         limit: int = 10
 ):
@@ -92,6 +93,8 @@ def discover_events(
         query["city"] = city
     if category:
         query["category"] = category
+    if country:
+        query["country"] = country
     if tag:
         query["tags"] = tag
 
@@ -114,6 +117,33 @@ def discover_events(
                 "pages": (total + limit - 1) // limit
             }
         }
+    }
+
+@router.get("/recommend")
+def recommend_events(current_user=Depends(get_current_user)):
+    preferences = current_user.get("preferences", [])
+    city = current_user.get("city", None)
+
+    if not preferences and not city:
+        return {
+            "status": "success",
+            "message": "No preferences or city found for recommendation",
+            "data": []
+        }
+
+    query = {"$or": []}
+    if preferences:
+        query["$or"].append({"category": {"$in": preferences}})
+    if city:
+        query["$or"].append({"city": city})
+
+    events = list(events_collection.find(query).limit(10))
+    items = [serialize_event(e) for e in events]
+
+    return {
+        "status": "success",
+        "message": "Recommended events based on your profile",
+        "data": items
     }
 
 
