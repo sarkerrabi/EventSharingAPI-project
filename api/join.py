@@ -38,7 +38,11 @@ def join_event(event_id: str, current_user=Depends(get_current_user)):
         "user_email": current_user["email"],
         "joined_at": datetime.utcnow()
     }
-    result = participants_collection.insert_one(record)
+
+    try:
+        result = participants_collection.insert_one(record)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to join event")
 
     return {
         "status": "success",
@@ -60,4 +64,37 @@ def get_joined_events(current_user=Depends(get_current_user)):
         "status": "success",
         "message": "Your joined events",
         "data": items
+    }
+
+@router.get("/events/{event_id}/attendees")
+def list_attendees(event_id: str, current_user=Depends(get_current_user)):
+    try:
+        obj_id = ObjectId(event_id)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid event ID")
+
+    event = events_collection.find_one({"_id": obj_id})
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    # Authorization check: only creator or admin
+    is_admin = current_user.get("role") == "admin"
+    is_creator = event["creator"] == current_user["email"]
+    if not (is_admin or is_creator):
+        raise HTTPException(status_code=403, detail="You do not have permission to view attendees")
+
+    participants = list(participants_collection.find({"event_id": obj_id}))
+    attendees = [
+        {
+            "ticket_id": str(p["_id"]),
+            "user_email": p["user_email"],
+            "joined_at": p["joined_at"].isoformat() if isinstance(p["joined_at"], datetime) else p["joined_at"]
+        }
+        for p in participants
+    ]
+
+    return {
+        "status": "success",
+        "message": f"List of attendees for event {event_id}",
+        "data": attendees
     }
