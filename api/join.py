@@ -77,24 +77,45 @@ def list_attendees(event_id: str, current_user=Depends(get_current_user)):
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    # Authorization check: only creator or admin
     is_admin = current_user.get("role") == "admin"
     is_creator = event["creator"] == current_user["email"]
+
     if not (is_admin or is_creator):
         raise HTTPException(status_code=403, detail="You do not have permission to view attendees")
 
-    participants = list(participants_collection.find({"event_id": obj_id}))
-    attendees = [
-        {
-            "ticket_id": str(p["_id"]),
-            "user_email": p["user_email"],
-            "joined_at": p["joined_at"].isoformat() if isinstance(p["joined_at"], datetime) else p["joined_at"]
-        }
-        for p in participants
-    ]
+    joins = list(participants_collection.find({"event_id": obj_id}))
+    user_emails = [j["user_email"] for j in joins]
+
+    users_data = {
+        user["email"]: user
+        for user in db["users"].find({"email": {"$in": user_emails}})
+    }
+
+    attendees = []
+    for j in joins:
+        email = j["user_email"]
+        user = users_data.get(email, {})
+
+        if is_admin:
+            attendees.append({
+                "ticket_id": str(j["_id"]),
+                "email": email,
+                "name": user.get("name", "Unknown"),
+                "address": user.get("address", "Unknown"),
+                "joined_at": j["joined_at"].isoformat() if isinstance(j["joined_at"], datetime) else j["joined_at"]
+            })
+        elif is_creator:
+            attendees.append({
+                "ticket_id": str(j["_id"]),
+                "email": email,
+                "name": user.get("name", "Unknown")
+            })
 
     return {
         "status": "success",
-        "message": f"List of attendees for event {event_id}",
-        "data": attendees
+        "message": f"List of attendees for event",
+        "data": {
+            "event": serialize_event(event),
+            "attendees": attendees
+        }
     }
