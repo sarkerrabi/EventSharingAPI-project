@@ -32,25 +32,20 @@ def serialize_event(event: dict) -> dict:
 def get_nearby_events(
     lat: float,
     lon: float,
-    distance_miles: float = 15,  # default radius
+    distance_miles: float = 15,
     page: int = 1,
     limit: int = 10
 ):
     if page < 1 or limit < 1:
         raise HTTPException(status_code=400, detail="page and limit must be >= 1")
 
-    # Convert miles to meters (MongoDB uses meters)
-    max_distance = distance_miles * 1609.34
+    radius_in_radians = distance_miles / 3963.2
     skip = (page - 1) * limit
 
     query = {
         "location": {
-            "$near": {
-                "$geometry": {
-                    "type": "Point",
-                    "coordinates": [lon, lat]
-                },
-                "$maxDistance": max_distance
+            "$geoWithin": {
+                "$centerSphere": [[lon, lat], radius_in_radians]
             }
         }
     }
@@ -76,7 +71,6 @@ def get_nearby_events(
             }
         }
     }
-
 
 
 
