@@ -35,6 +35,12 @@ def create_event(event: EventCreate, current_user: dict = Depends(get_current_us
     event_dict["creator"] = current_user.get("email")  # Use .get() for safety
     event_dict["created_at"] = datetime.utcnow()
 
+    if event.latitude is not None and event.longitude is not None:
+        event_dict["location"] = {
+            "type": "Point",
+            "coordinates": [event.longitude, event.latitude]
+        }
+
     # jsonable_encoder handles datetime conversion for MongoDB
     encoded_event = jsonable_encoder(event_dict)
 
