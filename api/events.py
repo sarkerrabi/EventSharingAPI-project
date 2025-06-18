@@ -28,6 +28,57 @@ def serialize_event(event: dict) -> dict:
 # --- ROUTE ORDERING: STATIC PATHS FIRST ---
 # Routes with fixed paths like '/create_event' must come before
 # dynamic paths like '/{event_id}' to be matched correctly.
+@router.get("/events/nearby")
+def get_nearby_events(
+    lat: float,
+    lon: float,
+    distance_miles: float = 15,  # default radius
+    page: int = 1,
+    limit: int = 10
+):
+    if page < 1 or limit < 1:
+        raise HTTPException(status_code=400, detail="page and limit must be >= 1")
+
+    # Convert miles to meters (MongoDB uses meters)
+    max_distance = distance_miles * 1609.34
+    skip = (page - 1) * limit
+
+    query = {
+        "location": {
+            "$near": {
+                "$geometry": {
+                    "type": "Point",
+                    "coordinates": [lon, lat]
+                },
+                "$maxDistance": max_distance
+            }
+        }
+    }
+
+    total = events_collection.count_documents(query)
+    events = list(events_collection.find(query).skip(skip).limit(limit))
+
+    for e in events:
+        e["id"] = str(e.pop("_id"))
+        if "created_at" in e and isinstance(e["created_at"], datetime):
+            e["created_at"] = e["created_at"].isoformat()
+
+    return {
+        "status": "success",
+        "message": f"Events within {distance_miles} miles",
+        "data": {
+            "items": events,
+            "pagination": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "pages": (total + limit - 1) // limit
+            }
+        }
+    }
+
+
+
 
 @router.post("/create_event", status_code=201)
 def create_event(event: EventCreate, current_user: dict = Depends(get_current_user)):
@@ -213,7 +264,11 @@ def delete_event(event_id: str, current_user: dict = Depends(get_current_user)):
     event = events_collection.find_one({"_id": ObjectId(event_id)})
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.get("creator") != current_user.get("email"):
+
+    is_creator = event.get("creator") == current_user.get("email")
+    is_admin = current_user.get("role") == "admin"
+
+    if not (is_creator or is_admin):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to delete this event"
@@ -227,5 +282,4 @@ def delete_event(event_id: str, current_user: dict = Depends(get_current_user)):
             "message": "Event deleted successfully"
         }
 
-    # This case might happen in a race condition
     raise HTTPException(status_code=404, detail="Event not found for deletion")

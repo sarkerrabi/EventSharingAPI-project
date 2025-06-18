@@ -20,6 +20,6 @@ async def root():
 async def say_hello(name: str):
     return {"message": f"Hello {name}"}
 
-@app.on_event("startup")
-def create_geo_index():
-    events_collection.create_index([("location", "2dsphere")])
+# @app.on_event("startup")
+# def create_geo_index():
+#     events_collection.create_index([("location", "2dsphere")])
