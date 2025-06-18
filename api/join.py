@@ -6,7 +6,7 @@ from db.mongodb import db
 from core.security import get_current_user
 from models.event import serialize_event
 
-router = APIRouter()
+router = APIRouter(tags=["joining"])
 events_collection = db["events"]
 participants_collection = db["event_participants"]
 

@@ -7,7 +7,7 @@ from schemas.event import EventCreate, EventUpdate
 from datetime import datetime
 from fastapi.encoders import jsonable_encoder
 
-router = APIRouter(prefix="/events")
+router = APIRouter(prefix="/events", tags=["events"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 events_collection = db["events"]
 

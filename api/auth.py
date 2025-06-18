@@ -8,7 +8,7 @@ from schemas.user import SignUpModel, Token
 from db.mongodb import users_collection
 from core.config import settings
 
-router = APIRouter()
+router = APIRouter(tags=["auth"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 

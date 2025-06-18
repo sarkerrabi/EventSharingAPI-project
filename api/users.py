@@ -4,7 +4,7 @@ from core.security import get_current_user
 from schemas.user import UserUpdateModel, PreferencesModel
 from db.mongodb import users_collection
 
-router = APIRouter()
+router = APIRouter(tags=["users"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
 
 
