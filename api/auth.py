@@ -23,7 +23,13 @@ def signup(user: SignUpModel):
     del user_dict["password"]
 
     result = users_collection.insert_one(user_dict)
-    return {"id": str(result.inserted_id), "message": "User created"}
+    return {
+        "status": "success",
+        "message": "User created",
+        "data": {
+            "id": str(result.inserted_id)
+        }
+    }
 
 
 @router.post("/login", response_model=Token)
