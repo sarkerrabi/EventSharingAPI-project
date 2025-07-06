@@ -160,7 +160,7 @@ def discover_events(
         "status": "success",
         "message": "Filtered events",
         "data": {
-            "items": events,
+            "events": events,
             "pagination": {
                 "total": total,
                 "page": page,

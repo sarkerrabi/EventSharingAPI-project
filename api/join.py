@@ -73,7 +73,7 @@ def get_joined_events(
         "status": "success",
         "message": "Your joined events",
         "data": {
-            "items": items,
+            "events": items,
             "pagination": {
                 "total": total,
                 "page": page,
