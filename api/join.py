@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from bson import ObjectId
 from datetime import datetime
 
@@ -53,21 +53,49 @@ def join_event(event_id: str, current_user=Depends(get_current_user)):
 
 @router.get("/users/me/joined-events")
 def get_joined_events(
-    page: int = 1,
-    limit: int = 10,
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1),
     current_user=Depends(get_current_user)
 ):
-    if page < 1 or limit < 1:
-        raise HTTPException(status_code=400, detail="page and limit must be >= 1")
-
     user_email = current_user["email"]
-    joins = list(participants_collection.find({"user_email": user_email}))
-    event_ids = [j["event_id"] for j in joins]
 
+    # All participant records for this user
+    joins = list(participants_collection.find({"user_email": user_email}))
+
+    # Unique event IDs
+    event_ids = list({j["event_id"] for j in joins if "event_id" in j})
+    if not event_ids:
+        return {
+            "status": "success",
+            "message": "You haven't joined any events",
+            "data": {
+                "events": [],
+                "pagination": {"total": 0, "page": page, "limit": limit, "pages": 0}
+            }
+        }
+
+    # Map event_id → ticket_id
+    ticket_map = {
+        j["event_id"]: str(j["_id"])
+        for j in joins if "event_id" in j and "_id" in j
+    }
+
+    # Pagination
     skip = (page - 1) * limit
     total = events_collection.count_documents({"_id": {"$in": event_ids}})
-    events = list(events_collection.find({"_id": {"$in": event_ids}}).skip(skip).limit(limit))
-    items = [serialize_event(e) for e in events]
+    events = list(
+        events_collection.find({"_id": {"$in": event_ids}})
+        .skip(skip)
+        .limit(limit)
+    )
+
+    # Combine with ticket info
+    items = []
+    for event in events:
+        original_id = event["_id"]
+        serialized = serialize_event(event)
+        serialized["ticket_id"] = ticket_map.get(original_id)
+        items.append(serialized)
 
     return {
         "status": "success",
