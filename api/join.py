@@ -52,18 +52,35 @@ def join_event(event_id: str, current_user=Depends(get_current_user)):
 
 
 @router.get("/users/me/joined-events")
-def get_joined_events(current_user=Depends(get_current_user)):
+def get_joined_events(
+    page: int = 1,
+    limit: int = 10,
+    current_user=Depends(get_current_user)
+):
+    if page < 1 or limit < 1:
+        raise HTTPException(status_code=400, detail="page and limit must be >= 1")
+
     user_email = current_user["email"]
     joins = list(participants_collection.find({"user_email": user_email}))
     event_ids = [j["event_id"] for j in joins]
 
-    events = list(events_collection.find({"_id": {"$in": event_ids}}))
+    skip = (page - 1) * limit
+    total = events_collection.count_documents({"_id": {"$in": event_ids}})
+    events = list(events_collection.find({"_id": {"$in": event_ids}}).skip(skip).limit(limit))
     items = [serialize_event(e) for e in events]
 
     return {
         "status": "success",
         "message": "Your joined events",
-        "data": items
+        "data": {
+            "items": items,
+            "pagination": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "pages": (total + limit - 1) // limit
+            }
+        }
     }
 
 @router.get("/events/{event_id}/attendees")
