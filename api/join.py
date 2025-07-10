@@ -164,3 +164,37 @@ def list_attendees(event_id: str, current_user=Depends(get_current_user)):
             "attendees": attendees
         }
     }
+
+@router.get("/users/me/created-events")
+def get_created_events(
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1),
+    current_user=Depends(get_current_user)
+):
+    user_email = current_user["email"]
+
+    query = {"creator": user_email}
+    skip = (page - 1) * limit
+    total = events_collection.count_documents(query)
+
+    events = list(
+        events_collection.find(query)
+        .skip(skip)
+        .limit(limit)
+    )
+
+    items = [serialize_event(e) for e in events]
+
+    return {
+        "status": "success",
+        "message": "Your created events",
+        "data": {
+            "items": items,
+            "pagination": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "pages": (total + limit - 1) // limit
+            }
+        }
+    }
