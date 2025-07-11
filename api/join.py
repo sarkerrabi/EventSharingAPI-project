@@ -189,7 +189,7 @@ def get_created_events(
         "status": "success",
         "message": "Your created events",
         "data": {
-            "items": items,
+            "events": items,
             "pagination": {
                 "total": total,
                 "page": page,
