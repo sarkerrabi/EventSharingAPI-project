@@ -200,32 +200,35 @@ def get_created_events(
     }
 
 
-@router.get("/tickets/verify/{ticket_id}")
-def verify_ticket(ticket_id: str):
-    if not ObjectId.is_valid(ticket_id):
-        raise HTTPException(status_code=400, detail="Invalid ticket ID format")
+@router.get("/verify-ticket")
+def verify_ticket(ticket_id: str = Query(...), event_id: str = Query(...)):
+    # Validate IDs
+    try:
+        ticket_obj_id = ObjectId(ticket_id)
+        event_obj_id = ObjectId(event_id)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid ID format")
 
-    ticket = participants_collection.find_one({"_id": ObjectId(ticket_id)})
+    # Find ticket
+    ticket = participants_collection.find_one({"_id": ticket_obj_id, "event_id": event_obj_id})
     if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket not found")
+        raise HTTPException(status_code=404, detail="Ticket not found for this event")
 
+    # Get user info
     user = users_collection.find_one({"email": ticket["user_email"]})
-    event = events_collection.find_one({"_id": ticket["event_id"]})
-
-    if not user or not event:
-        raise HTTPException(status_code=500, detail="Related user or event not found")
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
 
     return {
         "status": "success",
         "message": "Ticket verified",
         "data": {
             "ticket_id": str(ticket["_id"]),
-            "joined_at": ticket["joined_at"].isoformat(),
             "user": {
                 "email": user["email"],
-                "name": user.get("name"),
-                "address": user.get("address"),
+                "name": user.get("name", "N/A"),
+                "address": user.get("address", "N/A")
             },
-            "event": serialize_event(event)
+            "event_id": str(event_id)
         }
     }
