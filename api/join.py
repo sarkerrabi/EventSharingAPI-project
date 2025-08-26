@@ -9,7 +9,7 @@ from models.event import serialize_event
 router = APIRouter(tags=["joining"])
 events_collection = db["events"]
 participants_collection = db["event_participants"]
-
+users_collection = db["users"]
 
 @router.post("/events/{event_id}/join")
 def join_event(event_id: str, current_user=Depends(get_current_user)):
@@ -196,5 +196,36 @@ def get_created_events(
                 "limit": limit,
                 "pages": (total + limit - 1) // limit
             }
+        }
+    }
+
+
+@router.get("/tickets/verify/{ticket_id}")
+def verify_ticket(ticket_id: str):
+    if not ObjectId.is_valid(ticket_id):
+        raise HTTPException(status_code=400, detail="Invalid ticket ID format")
+
+    ticket = participants_collection.find_one({"_id": ObjectId(ticket_id)})
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    user = users_collection.find_one({"email": ticket["user_email"]})
+    event = events_collection.find_one({"_id": ticket["event_id"]})
+
+    if not user or not event:
+        raise HTTPException(status_code=500, detail="Related user or event not found")
+
+    return {
+        "status": "success",
+        "message": "Ticket verified",
+        "data": {
+            "ticket_id": str(ticket["_id"]),
+            "joined_at": ticket["joined_at"].isoformat(),
+            "user": {
+                "email": user["email"],
+                "name": user.get("name"),
+                "address": user.get("address"),
+            },
+            "event": serialize_event(event)
         }
     }
